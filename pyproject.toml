@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling>=1.26.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sada-mri"
+version = "0.1.0"
+description = "AlphaEvolve Quantitative MRI Pulse Sequence & k-Space Safety Workbench: hard binary Gmax/Smax/SAR/PNS gates, Bloch CRLB, adversarial motion/lesion falsification, Pulseq .seq export, and cryptographic provenance."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+  { name = "Aslan Satary Dizaji", email = "aslansatary@gmail.com" }
+]
+keywords = [
+  "alphaevolve",
+  "mri",
+  "mr-fingerprinting",
+  "bloch-simulation",
+  "pulseq",
+  "k-space",
+  "neuroimaging",
+  "medical-physics",
+  "turan-cybernetics"
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "numpy>=1.24.0",
+  "fastapi>=0.111.0",
+  "uvicorn>=0.30.0",
+  "pydantic>=2.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+  "httpx>=0.27.0",
+  "build>=1.2.0",
+  "twine>=5.1.0",
+]
+provenance = [
+  "daftar>=1.3.0",
+]
+cloud = [
+  "google-auth>=2.29.0",
+  "requests>=2.31.0",
+]
+
+[project.scripts]
+sada = "sada.cli:main"
+
+[project.urls]
+Homepage = "https://turan-cybernetics.com"
+Repository = "https://github.com/aslansd/sada"
+Issues = "https://github.com/aslansd/sada/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sada"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

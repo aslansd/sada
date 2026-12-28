@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>sada (صدا) — AlphaEvolve Quantitative MRI Pulse &amp; k-Space Safety Workbench</title>
+<style>
+  :root {
+    --bg: #070b14; --panel: #0d1424; --panel-2: #121c30; --border: #1e2d48;
+    --text: #e2e8f0; --muted: #94a3b8; --teal: #14b8a6; --emerald: #10b981;
+    --amber: #f59e0b; --rose: #f43f5e; --sky: #38bdf8; --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: radial-gradient(circle at top right, #181336 0%, var(--bg) 52%);
+    color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  header {
+    border-bottom: 1px solid var(--border); background: rgba(7, 11, 20, 0.88);
+    backdrop-filter: blur(10px); padding: 14px 24px; position: sticky; top: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--violet), var(--teal));
+    display: grid; place-items: center; font-weight: 800; color: #04101d; font-size: 18px;
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.02em; }
+  .brand .sub { font-size: 12px; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button, input {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px;
+  }
+  button { cursor: pointer; font-weight: 600; transition: all 0.15s ease; }
+  button:hover { border-color: var(--violet); transform: translateY(-1px); }
+  button.primary { background: linear-gradient(135deg, #7c3aed, #0284c7); border-color: transparent; color: #fff; }
+  button.amber { background: linear-gradient(135deg, #d97706, #b45309); border-color: transparent; color: #fff; }
+  button:disabled { opacity: 0.55; cursor: wait; transform: none; }
+  .pill { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--panel); }
+  .pill.ok { border-color: rgba(16,185,129,0.5); color: var(--emerald); background: rgba(16,185,129,0.1); }
+  .pill.fail { border-color: rgba(244,63,94,0.5); color: var(--rose); background: rgba(244,63,94,0.1); }
+  main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; display: flex; flex-direction: column; gap: 18px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #fff; }
+  .kpi .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; }
+  .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 1020px) { .grid-2, .grid-eq { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .card h2 { margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc; }
+  .card .meta { font-size: 12px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid rgba(30,45,72,0.7); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  tr:hover td { background: rgba(167, 139, 250, 0.06); }
+  tr.active td { background: rgba(167, 139, 250, 0.16); }
+  textarea.editor {
+    width: 100%; min-height: 310px; background: #050912; color: #ede9fe;
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    font-family: "JetBrains Mono", "SF Mono", Menlo, monospace; font-size: 12.5px; line-height: 1.5; resize: vertical;
+  }
+  .insights-box { background: #081020; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #cbd5e1; }
+  .insights-box ul { margin: 6px 0 0 18px; padding: 0; }
+  .canvas-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-around; }
+  canvas.mri { border-radius: 10px; border: 1px solid var(--border); background: #050912; image-rendering: pixelated; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  .status-bar { font-size: 12px; color: var(--sky); min-height: 18px; }
+  svg.chart { width: 100%; height: 225px; background: #060b16; border: 1px solid var(--border); border-radius: 10px; }
+  .gauge-bar { height: 7px; border-radius: 4px; background: #1e293b; overflow: hidden; margin-top: 4px; }
+  .gauge-fill { height: 100%; border-radius: 4px; transition: width 0.25s ease; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-badge">S</div>
+    <div>
+      <h1>sada <span style="color:var(--violet);font-weight:500;">صدا</span> <span class="sub">v0.1.0 · Turan-Cybernetics AlphaEvolve MRI Workstation</span></h1>
+      <div class="sub">Quantitative MRI Pulse &amp; k-Space Co-Design · Hard Binary Gmax/Smax/SAR/PNS Gate · Adversarial Motion/Lesion Falsifier · Pulseq .seq Export</div>
+    </div>
+  </div>
+  <div class="controls">
+    <span id="canaryPill" class="pill">Safety Canary: checking…</span>
+    <select id="scenarioSelect"></select>
+    <button id="btnAudit" class="primary">Run Replay Audit</button>
+    <button id="btnExportPulseq">Export Pulseq .seq</button>
+    <button id="btnExportAE">Export Cloud AlphaEvolve</button>
+  </div>
+</header>
+
+<main>
+  <div class="status-bar" id="statusBar">Initializing sada MRI safety workbench…</div>
+
+  <section class="kpi-grid">
+    <div class="kpi"><div class="label">Safety Gate &amp; Score</div><div class="val" id="kpiScore">—</div><div class="hint" id="kpiPolicy">Active pulse sequence</div></div>
+    <div class="kpi"><div class="label">Fisher CRLB (T1 / T2)</div><div class="val" id="kpiCrlb">—</div><div class="hint">Lower = sharper quantitative precision</div></div>
+    <div class="kpi"><div class="label">Adversarial Lesion Err</div><div class="val" id="kpiLesion">—</div><div class="hint">Motion + B0 drift + unseen lesions</div></div>
+    <div class="kpi"><div class="label">Peak G / Slew Rate</div><div class="val" id="kpiGrad">—</div><div class="hint" id="kpiGradLim">mT/m · T/m/s</div></div>
+    <div class="kpi"><div class="label">Head SAR / IEC PNS</div><div class="val" id="kpiSarPns">—</div><div class="hint" id="kpiSarLim">W/kg · % PNS threshold</div></div>
+    <div class="kpi"><div class="label">Scan Time / High-k</div><div class="val" id="kpiTime">—</div><div class="hint">Seconds · outer k-space coverage</div></div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <h2>Quantitative MRI Leaderboard (Click Row to Inspect)</h2>
+        <span class="meta">Binary Safety Gate → CRLB → Adversarial Motion/Lesion → Cross-Scanner</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Policy</th><th>Safe</th><th>Score</th><th>CRLB T1/T2</th><th>AdvLes T1/T2</th><th>FalsOK</th><th>SAR</th><th>PNS</th><th>Time</th><th>AST</th></tr></thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Pareto Frontier: Adversarial Lesion Error vs Scan Time</h2>
+        <span class="meta">Bottom-left = lowest lesion error in shortest scan duration</span>
+      </div>
+      <svg id="paretoSvg" class="chart" viewBox="0 0 480 220"></svg>
+    </div>
+  </section>
+
+  <section class="grid-eq">
+    <div class="card">
+      <div class="card-head"><h2>2D k-Space Trajectory &amp; Pulse Train (FA / TR / PNS)</h2><span class="meta" id="pulseMeta">—</span></div>
+      <div class="canvas-row">
+        <canvas id="kspaceCanvas" class="mri" width="220" height="220"></canvas>
+        <div style="flex:1; min-width:240px;">
+          <svg id="pulseSvg" class="chart" viewBox="0 0 360 220"></svg>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:#a78bfa"></i>Flip Angle (°)</span>
+        <span><i class="dot" style="background:#38bdf8"></i>TR (ms)</span>
+        <span><i class="dot" style="background:#f59e0b"></i>PNS (% limit)</span>
+        <span><i class="dot" style="background:#14b8a6"></i>k-Space Arms (color = TR index)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Quantitative Brain Phantom (Ground Truth vs Adversarial Recon)</h2>
+        <div class="controls">
+          <select id="mapModeSelect" style="padding:4px 8px;font-size:12px;">
+            <option value="t1">T1 Map (ms)</option>
+            <option value="t2">T2 Map (ms)</option>
+          </select>
+          <span class="meta" id="reconMeta">—</span>
+        </div>
+      </div>
+      <div class="canvas-row">
+        <div style="text-align:center;">
+          <canvas id="trueCanvas" class="mri" width="185" height="185"></canvas>
+          <div class="meta" style="margin-top:4px;">Ground Truth (Red = Focal Lesions)</div>
+        </div>
+        <div style="text-align:center;">
+          <canvas id="reconCanvas" class="mri" width="185" height="185"></canvas>
+          <div class="meta" style="margin-top:4px;">Adversarial Motion + B0 Recon</div>
+        </div>
+      </div>
+      <div class="insights-box" id="safetyGaugeBox">Select a sequence to inspect Gmax, Smax, SAR, and PNS safety margins.</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <h2>Live # EVOLVE-BLOCK Pulse Sequence Designer &amp; Safety Verifier</h2>
+        <div class="controls">
+          <select id="policyTemplateSelect"></select>
+          <button id="btnEvalCode" class="primary">Verify Safety &amp; Recon</button>
+          <button id="btnDownloadReceipt">Download daftar Receipt</button>
+        </div>
+      </div>
+      <textarea id="codeEditor" class="editor" spellcheck="false"></textarea>
+      <div class="insights-box">
+        <strong>AlphaEvolve Structured Insights:</strong>
+        <ul id="insightsList"><li>Select or edit a pulse sequence and click Verify Safety &amp; Recon.</li></ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Multi-Island Evolution Engine (Offline AST / Gemini API / Local Ollama)</h2>
+        <div class="controls">
+          <select id="llmModeSelect">
+            <option value="none">Offline AST-Guided Islands</option>
+            <option value="gemini">Gemini API Diff (Fast)</option>
+            <option value="ollama">Local Ollama LLM Diff</option>
+          </select>
+          <select id="geminiModelSelect" title="Gemini Model">
+            <option value="gemini-helium">gemini-helium (Fast)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest)</option>
+            <option value="gemini-4-neon">gemini-4-neon (Code/Science)</option>
+            <option value="gemini-4-carbon">gemini-4-carbon (Deep)</option>
+          </select>
+          <input id="genInput" type="number" min="1" max="12" value="4" style="width:66px;" title="Generations" />
+          <button id="btnEvolve" class="amber">Run Evolution</button>
+        </div>
+      </div>
+      <div class="meta" id="evolveSummary">Starts from current editor seed, enforces 4/4 Safety Canaries + Binary Gmax/Smax/SAR/PNS Gate, evolves across 2 islands, and verifies winner at full resolution.</div>
+      <div style="overflow-x:auto; max-height:320px; overflow-y:auto;">
+        <table>
+          <thead><tr><th>Gen</th><th>Island</th><th>Candidate</th><th>Safe</th><th>Score</th><th>AdvLes</th><th>Mutation</th></tr></thead>
+          <tbody id="lineageBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+let scenarios = [], policies = [], currentSimData = null, currentReceipt = null;
+const $ = (id) => document.getElementById(id);
+const setStatus = (msg) => { $("statusBar").textContent = msg; };
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...opts });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || res.statusText);
+  }
+  return res.json();
+}
+
+function updateKPIs(rep) {
+  $("kpiScore").textContent = (rep.valid && rep.safe) ? `SAFE · ${rep.combined_score.toFixed(2)}` : "UNSAFE (-100)";
+  $("kpiScore").style.color = (rep.valid && rep.safe) ? "#10b981" : "#f43f5e";
+  $("kpiPolicy").textContent = `${rep.policy_name} (${rep.scenario_id})`;
+  $("kpiCrlb").textContent = rep.safe ? `${rep.crlb_t1_pct.toFixed(1)} / ${rep.crlb_t2_pct.toFixed(1)}%` : "—";
+  $("kpiLesion").textContent = rep.safe ? `${rep.adv_lesion_t1_err_pct.toFixed(1)} / ${rep.adv_lesion_t2_err_pct.toFixed(1)}%` : "—";
+  $("kpiGrad").textContent = `${rep.peak_g_mt_m.toFixed(1)} / ${rep.peak_s_t_m_s.toFixed(1)}`;
+  $("kpiSarPns").textContent = `${rep.sar_w_kg.toFixed(2)} / ${rep.peak_pns_pct.toFixed(1)}%`;
+  $("kpiTime").textContent = `${rep.scan_time_s.toFixed(2)}s · ${(rep.high_k_coverage*100).toFixed(0)}%`;
+  $("insightsList").innerHTML = (rep.insights || []).map(i => `<li>${i}</li>`).join("");
+}
+
+function renderLeaderboard(rows, activeName = null) {
+  const tbody = $("leaderboardBody"); tbody.innerHTML = "";
+  rows.forEach((r) => {
+    const tr = document.createElement("tr");
+    if (r.policy_name === activeName) tr.className = "active";
+    tr.style.cursor = "pointer";
+    tr.innerHTML = `
+      <td><strong>${r.policy_name}</strong></td>
+      <td style="color:${r.safe ? '#10b981' : '#f43f5e'};font-weight:700">${r.safe ? 'PASS' : 'FAIL'}</td>
+      <td style="font-weight:700">${r.combined_score.toFixed(2)}</td>
+      <td>${r.crlb_t1_pct.toFixed(1)}/${r.crlb_t2_pct.toFixed(1)}%</td>
+      <td>${r.adv_lesion_t1_err_pct.toFixed(1)}/${r.adv_lesion_t2_err_pct.toFixed(1)}%</td>
+      <td style="color:${r.falsifier_safe ? '#10b981' : '#f43f5e'}">${r.falsifier_safe ? 'PASS' : 'FAIL'}</td>
+      <td>${r.sar_w_kg.toFixed(2)}</td>
+      <td>${r.peak_pns_pct.toFixed(0)}%</td>
+      <td>${r.scan_time_s.toFixed(2)}s</td>
+      <td>${r.ast_complexity}</td>`;
+    tr.onclick = async () => {
+      updateKPIs(r);
+      const found = policies.find(p => p.policy_id === r.policy_name);
+      if (found) { $("policyTemplateSelect").value = found.policy_id; $("codeEditor").value = found.code; }
+      renderLeaderboard(rows, r.policy_name);
+      await simulateCurrent(r.policy_name);
+    };
+    tbody.appendChild(tr);
+  });
+  renderPareto(rows.filter(r => r.safe));
+}
+
+function renderPareto(rows) {
+  const svg = $("paretoSvg");
+  const W = 480, H = 220, padL = 48, padR = 24, padT = 18, padB = 34;
+  if (!rows.length) { svg.innerHTML = ""; return; }
+  const maxT = Math.max(1.15, ...rows.map(r => r.scan_time_s + 0.08));
+  const maxErr = Math.max(120, ...rows.map(r => Math.min(250, 0.5*(r.adv_lesion_t1_err_pct + r.adv_lesion_t2_err_pct) + 15)));
+  const sx = (t) => padL + (t / maxT) * (W - padL - padR);
+  const sy = (e) => H - padB - (Math.min(maxErr, e) / maxErr) * (H - padT - padB);
+  let html = `
+    <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#334155" />
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#334155" />
+    <text x="${W/2}" y="${H-8}" fill="#94a3b8" font-size="11" text-anchor="middle">Total Scan Duration (seconds, shorter → left)</text>
+    <text x="14" y="${H/2}" fill="#94a3b8" font-size="11" text-anchor="middle" transform="rotate(-90 14 ${H/2})">Adversarial Lesion Err (%)</text>`;
+  rows.forEach((r) => {
+    const err = 0.5 * (r.adv_lesion_t1_err_pct + r.adv_lesion_t2_err_pct);
+    const x = sx(r.scan_time_s), y = sy(err);
+    const col = r.combined_score >= 52 ? "#10b981" : r.combined_score >= 34 ? "#f59e0b" : "#f43f5e";
+    html += `<circle cx="${x}" cy="${y}" r="6.5" fill="${col}" stroke="#0f172a" stroke-width="1.5" />
+             <text x="${Math.min(x+9, W-115)}" y="${y+4}" fill="#e2e8f0" font-size="10.5">${r.policy_name} (${r.combined_score.toFixed(0)})</text>`;
+  });
+  svg.innerHTML = html;
+}
+
+function drawKSpace(sim) {
+  const canvas = $("kspaceCanvas"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = "#050912"; ctx.fillRect(0, 0, W, H);
+  // Subtle unit circle & outer lesion ring (|k|=0.45 and |k|=1.0)
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
+  [0.45, 1.0].forEach(rad => {
+    ctx.beginPath(); ctx.arc(W/2, H/2, rad * (W * 0.44), 0, Math.PI * 2); ctx.stroke();
+  });
+  const kx = sim.kx_norm, ky = sim.ky_norm;
+  const nTr = kx.length;
+  for (let i = 0; i < nTr; i++) {
+    const hue = Math.round(180 + (110 * i) / Math.max(nTr - 1, 1));
+    ctx.strokeStyle = `hsla(${hue}, 82%, 62%, 0.55)`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let s = 0; s < kx[i].length; s++) {
+      const px = W/2 + kx[i][s] * (W * 0.44);
+      const py = H/2 - ky[i][s] * (H * 0.44);
+      if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+}
+
+function renderPulseChart(sim) {
+  const svg = $("pulseSvg");
+  const W = 360, H = 220, padL = 34, padR = 12, padT = 14, padB = 26;
+  const nTr = sim.fa_deg.length;
+  const sx = (i) => padL + (i / Math.max(nTr - 1, 1)) * (W - padL - padR);
+  const sy = (v, mx) => H - padB - Math.min(1, Math.max(0, v / mx)) * (H - padT - padB);
+  const pathOf = (arr, mx) => arr.map((v, i) => `${i===0?'M':'L'}${sx(i).toFixed(1)},${sy(v, mx).toFixed(1)}`).join(" ");
+  svg.innerHTML = `
+    <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#334155" />
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#334155" />
+    <path d="${pathOf(sim.pns_per_tr, 100)}" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="3,2" />
+    <path d="${pathOf(sim.tr_ms, 30)}" fill="none" stroke="#38bdf8" stroke-width="1.8" />
+    <path d="${pathOf(sim.fa_deg, 90)}" fill="none" stroke="#a78bfa" stroke-width="2.2" />
+    <text x="${W/2}" y="${H-6}" fill="#94a3b8" font-size="10" text-anchor="middle">TR Index (0 – ${nTr-1}) · FA/90°, TR/30ms, PNS/100%</text>`;
+  $("pulseMeta").textContent = `High-k Cov: ${(sim.high_k_coverage*100).toFixed(0)}% · Time: ${sim.safety.scan_time_s.toFixed(2)}s`;
+}
+
+function drawBrainCanvas(canvasId, mat, mask, lesionMask, vmax) {
+  const canvas = $(canvasId), ctx = canvas.getContext("2d");
+  const N = mat.length, cell = canvas.width / N;
+  ctx.fillStyle = "#050912"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      if (!mask[r][c]) continue;
+      const t = Math.min(1, Math.max(0, mat[r][c] / vmax));
+      const R = Math.round(20 + 225 * Math.pow(t, 0.8));
+      const G = Math.round(35 + 175 * Math.sin(Math.PI * t));
+      const B = Math.round(90 + 150 * (1 - t));
+      ctx.fillStyle = `rgb(${R},${G},${B})`;
+      ctx.fillRect(c * cell, r * cell, cell + 0.5, cell + 0.5);
+      if (lesionMask[r][c]) {
+        ctx.strokeStyle = "#f43f5e"; ctx.lineWidth = 1.4;
+        ctx.strokeRect(c * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1);
+      }
+    }
+  }
+}
+
+function renderBrainMaps() {
+  if (!currentSimData) return;
+  const sim = currentSimData.simulation, sc = currentSimData.scenario;
+  const mode = $("mapModeSelect").value;
+  if (mode === "t1") {
+    const vmax = sc.b0_tesla < 1.0 ? 2200 : 3200;
+    drawBrainCanvas("trueCanvas", sim.t1_true, sim.brain_mask, sim.lesion_mask, vmax);
+    drawBrainCanvas("reconCanvas", sim.t1_hat, sim.brain_mask, sim.lesion_mask, vmax);
+  } else {
+    drawBrainCanvas("trueCanvas", sim.t2_true, sim.brain_mask, sim.lesion_mask, 320);
+    drawBrainCanvas("reconCanvas", sim.t2_hat, sim.brain_mask, sim.lesion_mask, 320);
+  }
+  $("reconMeta").textContent = `Brain Err T1/T2: ${sim.brain_t1_err_pct}/${sim.brain_t2_err_pct}% · Lesion Err T1/T2: ${sim.lesion_t1_err_pct}/${sim.lesion_t2_err_pct}%`;
+  const saf = sim.safety;
+  const mkGauge = (lbl, val, lim, unit) => {
+    const pct = Math.min(100, Math.round(100 * val / Math.max(lim, 1e-6)));
+    const col = val > lim ? "#f43f5e" : pct > 80 ? "#f59e0b" : "#10b981";
+    return `<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11.5px;"><span>${lbl}</span><span style="color:${col}">${val} / ${lim} ${unit} (${pct}%)</span></div><div class="gauge-bar"><div class="gauge-fill" style="width:${pct}%;background:${col}"></div></div></div>`;
+  };
+  $("safetyGaugeBox").innerHTML =
+    mkGauge("Peak Gradient Gmax", saf.peak_g_mt_m, sc.g_max_mt_m, "mT/m") +
+    mkGauge("Peak Slew Rate Smax", saf.peak_s_t_m_s, sc.s_max_t_m_s, "T/m/s") +
+    mkGauge("IEC Head SAR", saf.sar_w_kg, sc.sar_max_w_kg, "W/kg") +
+    mkGauge("IEC SAFE PNS", saf.peak_pns_pct, sc.pns_max_pct, "%");
+}
+
+async function simulateCurrent(policyName = "custom_sequence") {
+  setStatus(`Simulating Bloch MRF + adversarial 2D k-space recon for ${policyName}…`);
+  const data = await api("/api/simulate", {
+    method: "POST",
+    body: JSON.stringify({ scenario_id: $("scenarioSelect").value, policy_name: policyName, code: $("codeEditor").value, adversarial: true, grid_size: 20, seed: 42 }),
+  });
+  currentSimData = data;
+  drawKSpace(data.simulation);
+  renderPulseChart(data.simulation);
+  renderBrainMaps();
+  setStatus(`Simulation complete for ${policyName} (safe=${data.simulation.safety.safe}).`);
+}
+
+async function runReplayAuditUI() {
+  $("btnAudit").disabled = true;
+  try {
+    const sc = $("scenarioSelect").value;
+    setStatus(`Running 4/4 Safety Canary Gate & Cross-Scanner MRI Audit on ${sc}…`);
+    const data = await api(`/api/replay-audit?scenario_id=${encodeURIComponent(sc)}&fast_mode=true`);
+    const pill = $("canaryPill");
+    pill.textContent = data.canary_all_passed ? "Safety Canary: 4/4 PASS" : "Safety Canary: FAILED";
+    pill.className = "pill " + (data.canary_all_passed ? "ok" : "fail");
+    renderLeaderboard(data.leaderboard, data.best_policy);
+    if (data.leaderboard.length) {
+      updateKPIs(data.leaderboard[0]);
+      const bestPol = policies.find(p => p.policy_id === data.best_policy);
+      if (bestPol) { $("policyTemplateSelect").value = bestPol.policy_id; $("codeEditor").value = bestPol.code; }
+      await simulateCurrent(data.best_policy);
+    }
+    setStatus(`Audit complete — best safe sequence: ${data.best_policy} (score ${data.best_score.toFixed(2)}).`);
+  } catch (e) { setStatus(`Error: ${e.message}`); } finally { $("btnAudit").disabled = false; }
+}
+
+async function evaluateEditorUI() {
+  $("btnEvalCode").disabled = true;
+  try {
+    setStatus("Running Hard Binary Safety Gate + CRLB + Adversarial Lesion Falsifier…");
+    const data = await api("/api/evaluate", {
+      method: "POST",
+      body: JSON.stringify({ scenario_id: $("scenarioSelect").value, policy_name: "editor_candidate", code: $("codeEditor").value, fast_mode: true, record_provenance: true }),
+    });
+    currentReceipt = data.receipt;
+    updateKPIs(data.report);
+    try { await simulateCurrent("editor_candidate"); } catch (_) {}
+    setStatus(data.report.safe ? `SAFE & Verified -> score ${data.report.combined_score.toFixed(2)}` : `BLOCKED BY SAFETY GATE: ${data.report.error}`);
+  } catch (e) { setStatus(`Error: ${e.message}`); } finally { $("btnEvalCode").disabled = false; }
+}
+
+async function runEvolutionUI() {
+  $("btnEvolve").disabled = true;
+  try {
+    const gens = parseInt($("genInput").value, 10) || 4, llmMode = $("llmModeSelect").value;
+    setStatus(`Running ${gens}-generation multi-island MRI pulse evolution (${llmMode})…`);
+    const res = await api("/api/evolve", {
+      method: "POST",
+      body: JSON.stringify({ scenario_id: $("scenarioSelect").value, seed_code: $("codeEditor").value, generations: gens, n_islands: 2, candidates_per_gen: 2, llm_mode: llmMode, gemini_model: $("geminiModelSelect").value, gemini_thinking_level: "low" }),
+    });
+    currentReceipt = res.receipt;
+    const best = res.best_candidate, held = res.heldout_verification;
+    $("evolveSummary").innerHTML = `<strong>Seed ${res.seed_score.toFixed(2)} → Best ${best.combined_score.toFixed(2)}</strong> · Full-Res Held-Out: <strong>${held.combined_score.toFixed(2)}</strong> (Safe=${held.safe}, AdvLes ${held.adv_lesion_t1_err_pct}/${held.adv_lesion_t2_err_pct}%)`;
+    const tbody = $("lineageBody"); tbody.innerHTML = "";
+    res.lineage.slice().reverse().forEach((r) => {
+      const tr = document.createElement("tr");
+      if (r.candidate_id === best.candidate_id) tr.className = "active";
+      tr.style.cursor = "pointer";
+      tr.innerHTML = `<td>${r.generation}</td><td>I${r.island}</td><td>${r.candidate_id}</td><td style="color:${r.safe?'#10b981':'#f43f5e'}">${r.safe?'PASS':'FAIL'}</td><td style="font-weight:700">${r.combined_score.toFixed(2)}</td><td>${r.adv_lesion_err_pct.toFixed(1)}%</td><td style="color:var(--muted)">${r.mutation_note}</td>`;
+      tr.onclick = () => { $("codeEditor").value = r.code; };
+      tbody.appendChild(tr);
+    });
+    $("codeEditor").value = best.code; updateKPIs(held); await simulateCurrent(best.candidate_id);
+    setStatus(`Evolution finished! Safe winner ${best.candidate_id} verified at full resolution (score ${held.combined_score.toFixed(2)}).`);
+  } catch (e) { setStatus(`Evolution error: ${e.message}`); } finally { $("btnEvolve").disabled = false; }
+}
+
+async function init() {
+  const [scData, polData] = await Promise.all([api("/api/scenarios"), api("/api/policies")]);
+  scenarios = scData.scenarios; policies = polData.policies;
+  $("scenarioSelect").innerHTML = scenarios.map(s => `<option value="${s.scenario_id}">${s.name}</option>`).join("");
+  $("policyTemplateSelect").innerHTML = policies.map(p => `<option value="${p.policy_id}">${p.name}</option>`).join("");
+  $("policyTemplateSelect").onchange = () => { const p = policies.find(x => x.policy_id === $("policyTemplateSelect").value); if (p) $("codeEditor").value = p.code; };
+  $("scenarioSelect").onchange = runReplayAuditUI;
+  $("mapModeSelect").onchange = renderBrainMaps;
+  $("btnAudit").onclick = runReplayAuditUI;
+  $("btnEvalCode").onclick = evaluateEditorUI;
+  $("btnEvolve").onclick = runEvolutionUI;
+  $("btnDownloadReceipt").onclick = () => {
+    if (!currentReceipt) { setStatus("Evaluate or evolve a safe sequence first to generate a daftar receipt."); return; }
+    const blob = new Blob([JSON.stringify(currentReceipt, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `sada_daftar_receipt_${currentReceipt.receipt_sha256.slice(0,10)}.json`; a.click();
+  };
+  $("btnExportPulseq").onclick = async () => {
+    try {
+      const res = await api("/api/export-pulseq", { method: "POST", body: JSON.stringify({ scenario_id: $("scenarioSelect").value, code: $("codeEditor").value }) });
+      setStatus(`Exported safety-verified Pulseq v1.4.0 .seq -> ${res.output_dir} (MD5 ${res.md5.slice(0,10)}…)`);
+    } catch (e) { setStatus(`Pulseq export blocked: ${e.message}`); }
+  };
+  $("btnExportAE").onclick = async () => {
+    const res = await api("/api/export-ae", { method: "POST", body: JSON.stringify({ scenario_id: $("scenarioSelect").value }) });
+    setStatus(`Exported Google Cloud AlphaEvolve bundle -> ${res.output_dir}`);
+  };
+  await runReplayAuditUI();
+}
+init();
+</script>
+</body>
+</html>

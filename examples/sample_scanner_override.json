@@ -1,0 +1,9 @@
+{
+  "note": "Reference 3T clinical head scanner safety envelope used by sada-mri",
+  "scenario_id": "brain_3t_mrf_lesion",
+  "b0_tesla": 3.0,
+  "g_max_mt_m": 45.0,
+  "s_max_t_m_s": 150.0,
+  "sar_max_w_kg": 3.2,
+  "pns_max_pct": 100.0
+}
